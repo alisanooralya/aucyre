@@ -9,6 +9,8 @@ import '../features/search/bloc/search_event.dart';
 import '../features/search/bloc/search_state.dart';
 import '../features/search/models/search_result.dart';
 import '../features/search/repository/search_repository.dart';
+import '../widgets/search_result_tile.dart';
+import 'channel_page.dart';
 import 'player_page.dart';
 
 class SearchPage extends StatelessWidget {
@@ -158,76 +160,30 @@ class _ResultsList extends StatelessWidget {
   Widget _tile(BuildContext context, SearchResult result) {
     switch (result) {
       case final SearchVideo video:
-        return _ResultTile(
-          thumbnail: video.thumbnail,
-          title: video.title,
+        return SearchResultTile(
+          item: video,
           subtitle: '${video.uploader} · ${_duration(video.duration)} · '
               '${_views(video.views)} views',
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => PlayerPage(video: video)),
           ),
         );
-      case SearchChannel(:final title, :final subscribers):
-        return _ResultTile(
-          thumbnail: result.thumbnail,
-          title: title,
+      case SearchChannel(:final subscribers):
+        return SearchResultTile(
+          item: result,
           subtitle: '${_views(subscribers)} subscribers',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ChannelPage(url: result.url),
+            ),
+          ),
         );
-      case SearchPlaylist(:final title, :final uploader, :final videoCount):
-        return _ResultTile(
-          thumbnail: result.thumbnail,
-          title: title,
+      case SearchPlaylist(:final uploader, :final videoCount):
+        return SearchResultTile(
+          item: result,
           subtitle: '$uploader · $videoCount videos',
         );
     }
-  }
-}
-
-class _ResultTile extends StatelessWidget {
-  const _ResultTile({
-    required this.thumbnail,
-    required this.title,
-    required this.subtitle,
-    this.onTap,
-  });
-
-  final String thumbnail;
-  final String title;
-  final String subtitle;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassContainer.card(
-      padding: const EdgeInsets.all(8),
-      child: ListTile(
-        leading: _Thumbnail(url: thumbnail),
-        title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-        subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-        onTap: onTap,
-      ),
-    );
-  }
-}
-
-class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.url});
-
-  final String url;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 96,
-      height: 56,
-      child: url.isEmpty
-          ? const Icon(Icons.image_not_supported)
-          : Image.network(
-              url,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported),
-            ),
-    );
   }
 }
 

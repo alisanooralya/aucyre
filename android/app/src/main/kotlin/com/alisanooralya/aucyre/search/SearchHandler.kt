@@ -9,7 +9,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 import org.schabi.newpipe.extractor.search.SearchExtractor
@@ -83,38 +82,12 @@ class SearchHandler(private val channel: MethodChannel) {
             extractor.fetchPage()
             extractor.getInitialPage()
         } else {
-            extractor.getPage(token.toPage())
+            extractor.getPage(PageToken.fromMap(token))
         }
 
         return mapOf(
             "items" to page.items.mapNotNull { InfoItemMapper.toPayload(it) },
-            "nextPage" to page.nextPage?.toToken(),
+            "nextPage" to page.nextPage?.let { PageToken.toMap(it) },
         )
-    }
-
-    private fun Page.toToken(): Map<String, Any?> = mapOf(
-        "url" to url,
-        "id" to id,
-        "ids" to ids,
-        "cookies" to cookies,
-    )
-
-    private fun Map<String, Any?>.toPage(): Page {
-        val url = this["url"] as? String
-        val id = this["id"] as? String
-
-        @Suppress("UNCHECKED_CAST")
-        val ids = this["ids"] as? List<String>
-
-        @Suppress("UNCHECKED_CAST")
-        val cookies = this["cookies"] as? Map<String, String>
-
-        return if (!url.isNullOrEmpty()) {
-            Page(url, id, ids, cookies, null)
-        } else if (!ids.isNullOrEmpty()) {
-            Page(ids, cookies)
-        } else {
-            throw IllegalArgumentException("Invalid nextPage token")
-        }
     }
 }

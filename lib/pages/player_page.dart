@@ -16,7 +16,7 @@ import '../features/player/models/stream_info.dart';
 import '../features/player/repository/stream_repository.dart';
 import '../features/player/stream_selector.dart';
 import '../features/search/models/search_result.dart';
-import 'channel_placeholder_page.dart';
+import 'channel_page.dart';
 
 class PlayerPage extends StatefulWidget {
   const PlayerPage({required this.video, super.key});
@@ -36,7 +36,7 @@ class _PlayerPageState extends State<PlayerPage> {
 
   void _openChannel(String url) {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => ChannelPlaceholderPage(url: url)),
+      MaterialPageRoute(builder: (_) => ChannelPage(url: url)),
     );
   }
 

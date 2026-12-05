@@ -12,7 +12,9 @@
 - `media_kit`: wajib `MediaKit.ensureInitialized()` sebelum `runApp()`. Video + audio terpisah: `player.open(Media(videoUrl))` lalu `player.setAudioTrack(AudioTrack.uri(audioUrl, ...))`. `media_kit_libs_video` saja (jangan dicampur libs audio). `INTERNET` permission ada di AndroidManifest main. Layar terjaga dengan `WakelockPlus.toggle(enable: playing)`.
 - Pemilihan stream: video-only ≤1080p dengan codec AVC/H264 lebih dulu, dipasangkan audio AVC/AAC/opus terbaik; kalau tidak tersedia atau gagal, fallback ke progressive terbaik.
 - Karena minSdk 31 (< 33), NewPipeExtractor butuh `coreLibraryDesugaring` dengan artefak `desugar_jdk_libs_nio`. minSdk sengaja tidak dinaikkan.
-- Scope: search + player dasar untuk validasi putar video bersuara; belum ada quality manual, fullscreen, PiP, background play, download, komentar, trending, atau aksi channel/playlist.
+- Channel: `lib/features/channel/` (model, repository, Bloc) + `lib/pages/channel_page.dart`. Method Android `getChannelInfo(url)` dan `getChannelVideos(url, nextPage?)` di `ChannelHandler.kt`, token `Page` lewat `PageToken.kt` (dipakai search juga). Tab videos dicari dari `ChannelInfo.getTabs()` + `ChannelTabs.VIDEOS`; halaman awal dari `ChannelTabInfo.getInfo`, lanjutan dari `getMoreItems`.
+- `SearchResultTile` di `lib/widgets/` dipakai ulang oleh search dan channel. Tap `SearchChannel` di search dan tap uploader di player membuka `ChannelPage`; `ChannelPlaceholderPage` sudah dihapus. Tap video di channel → `PlayerPage` baru.
+- Scope: search + player + channel dasar; belum ada tab playlist/shorts/live/about, subscribe, sorting, quality manual, fullscreen, PiP, background play, download, komentar, atau trending.
 - `compileSdk = 37`, `targetSdk = 36`, `minSdk = 31` ditulis eksplisit di `android/app/build.gradle.kts` — jangan mengira mengikuti default Flutter.
 - Launcher icon berupa PNG di `android/app/src/main/res/mipmap-*/ic_launcher.png` (legacy mipmap saja, belum ada adaptive icon).
 
