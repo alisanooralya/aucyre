@@ -29,7 +29,7 @@ class SearchResultTile extends StatelessWidget {
     return GlassContainer.card(
       padding: const EdgeInsets.all(8),
       child: ListTile(
-        leading: _Thumbnail(url: item.thumbnail),
+        leading: _Thumbnail(item: item),
         title: Text(
           item.title,
           maxLines: 2,
@@ -69,7 +69,42 @@ class SearchResultTile extends StatelessWidget {
 }
 
 class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.url});
+  const _Thumbnail({required this.item});
+
+  final SearchResult item;
+
+  @override
+  Widget build(BuildContext context) {
+    return switch (item) {
+      final SearchChannel channel => _ChannelThumbnail(url: channel.thumbnail),
+      final SearchPlaylist playlist => _PlaylistThumbnail(
+          url: playlist.thumbnail,
+          videoCount: playlist.videoCount,
+        ),
+      final SearchVideo video => _VideoThumbnail(url: video.thumbnail),
+    };
+  }
+}
+
+class _RemoteImage extends StatelessWidget {
+  const _RemoteImage({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    if (url.isEmpty) return const Icon(Icons.image_not_supported);
+
+    return Image.network(
+      url,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported),
+    );
+  }
+}
+
+class _VideoThumbnail extends StatelessWidget {
+  const _VideoThumbnail({required this.url});
 
   final String url;
 
@@ -78,13 +113,95 @@ class _Thumbnail extends StatelessWidget {
     return SizedBox(
       width: 96,
       height: 56,
-      child: url.isEmpty
-          ? const Icon(Icons.image_not_supported)
-          : Image.network(
-              url,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported),
-            ),
+      child: _RemoteImage(url: url),
     );
   }
+}
+
+class _ChannelThumbnail extends StatelessWidget {
+  const _ChannelThumbnail({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 56,
+      height: 56,
+      child: ClipOval(child: _RemoteImage(url: url)),
+    );
+  }
+}
+
+class _PlaylistThumbnail extends StatelessWidget {
+  const _PlaylistThumbnail({
+    required this.url,
+    required this.videoCount,
+  });
+
+  final String url;
+  final int videoCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: SizedBox(
+        width: 96,
+        height: 56,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            _RemoteImage(url: url),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, Colors.black54],
+                ),
+              ),
+            ),
+            const Center(
+              child: Icon(
+                Icons.playlist_play,
+                color: Colors.white,
+                size: 26,
+              ),
+            ),
+            if (videoCount >= 0)
+              Positioned(
+                right: 4,
+                bottom: 4,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.black87,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 1,
+                    ),
+                    child: Text(
+                      _countLabel(videoCount),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _countLabel(int count) {
+  if (count >= 1000000) return '${(count / 1000000).toStringAsFixed(1)}M';
+  if (count >= 1000) return '${(count / 1000).toStringAsFixed(1)}K';
+  return '$count';
 }
