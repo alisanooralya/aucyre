@@ -7,7 +7,7 @@
 - `pubspec.yaml`: Dart SDK `^3.14.2`, dependencies `material_ui` (**1.12.0**), `liquid_glass_widgets` (**1.25.2**, wajib di `dependencies` karena diimpor dari `lib/`), `flutter_bloc` (**9.1.2**), dev `flutter_lints`.
 - File UI mengimpor `package:material_ui/material_ui.dart`, **bukan** `package:flutter/material.dart`. Ikuti pola ini untuk file UI baru.
 - Android: namespace/applicationId `com.alisanooralya.aucyre`, Java 17, AGP 9.3.1, Kotlin 2.4.20, Gradle 9.5.0. JitPack ditambahkan di `android/build.gradle.kts` untuk NewPipeExtractor.
-- Search: `lib/features/search/` (model sealed, repository MethodChannel, Bloc) + `lib/pages/search_page.dart`. Channel `com.alisanooralya.aucyre/search`, method `search` dengan argumen `query` dan `nextPage?`. Bridge Kotlin: `OkHttpDownloader.kt` + `SearchHandler.kt`; `NewPipe.init` dipanggil sekali via `ExtractorBridge`.
+- Search: `lib/features/search/` (model sealed, repository MethodChannel, Bloc) + `lib/pages/search_page.dart`. Channel `com.alisanooralya.aucyre/search`, method `search` dengan argumen `query` dan `nextPage?`. Bridge Kotlin: `OkHttpDownloader.kt` + `SearchHandler.kt`; `NewPipe.init` dipanggil sekali via `ExtractorBridge`. Sebelum `getInitialPage()` wajib `extractor.fetchPage()` — `initialData` diisi di `onFetchPage()`, kalau tidak `NullPointerException` muncul sebagai "Extraction failed".
 - Karena minSdk 31 (< 33), NewPipeExtractor butuh `coreLibraryDesugaring` dengan artefak `desugar_jdk_libs_nio`. minSdk sengaja tidak dinaikkan.
 - Scope sengaja dibatasi search saja: tidak ada player/trending di sesi ini.
 - `compileSdk = 37`, `targetSdk = 36`, `minSdk = 31` ditulis eksplisit di `android/app/build.gradle.kts` — jangan mengira mengikuti default Flutter.

@@ -63,8 +63,11 @@ class SearchHandler(private val channel: MethodChannel) {
                     result.error("NETWORK_ERROR", e.message ?: "Network error", null)
                 }
             } catch (e: Exception) {
+                val message = listOfNotNull(e::class.simpleName, e.message)
+                    .joinToString(": ")
+                    .ifEmpty { "Extraction failed" }
                 withContext(Dispatchers.Main) {
-                    result.error("EXTRACTION_ERROR", e.message ?: "Extraction failed", null)
+                    result.error("EXTRACTION_ERROR", message, e.stackTraceToString())
                 }
             }
         }
@@ -79,6 +82,9 @@ class SearchHandler(private val channel: MethodChannel) {
         ExtractorBridge.init()
         val extractor: SearchExtractor = ServiceList.YouTube.getSearchExtractor(query)
         val page = if (token == null) {
+            // YoutubeSearchExtractor fills initialData in onFetchPage();
+            // getInitialPage() would otherwise dereference a null initialData.
+            extractor.fetchPage()
             extractor.getInitialPage()
         } else {
             extractor.getPage(token.toPage())
