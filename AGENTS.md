@@ -1,7 +1,8 @@
 # Aucyre — instruksi repo
 
 ## Sekilas
-- Aplikasi Flutter **Android-only**. Satu entrypoint UI: `lib/main.dart`; belum ada folder `test/`.
+- Aplikasi Flutter **Android-only**. Entrypoint: `lib/main.dart` (shell + navbar); halaman tab di `lib/pages/`, widget reusable di `lib/widgets/`; belum ada folder `test/`.
+- Navbar memakai `GlassScaffold` + `GlassTabBar.bottom` dari `liquid_glass_widgets`; `main()` wajib memanggil `LiquidGlassWidgets.initialize()` lalu `LiquidGlassWidgets.wrap(child: ...)`.
 - `pubspec.yaml`: Dart SDK `^3.14.2`, dependency `material_ui` (terkunci **1.12.0** di `pubspec.lock`), dev `flutter_lints`.
 - File UI mengimpor `package:material_ui/material_ui.dart`, **bukan** `package:flutter/material.dart`. Ikuti pola ini untuk file UI baru.
 - Android: namespace/applicationId `com.alisanooralya.aucyre`, Java 17, AGP 9.3.1, Kotlin 2.4.20, Gradle 9.5.0.
