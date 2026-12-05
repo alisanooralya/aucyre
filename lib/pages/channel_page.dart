@@ -7,7 +7,6 @@ import '../features/channel/bloc/channel_event.dart';
 import '../features/channel/bloc/channel_state.dart';
 import '../features/channel/models/channel_info.dart';
 import '../features/channel/repository/channel_repository.dart';
-import '../features/search/models/search_result.dart';
 import '../widgets/search_result_tile.dart';
 import 'player_page.dart';
 

@@ -54,7 +54,7 @@ class _MainShellState extends State<MainShell> {
     _Page(HomePage()),
     _Page(SearchPage()),
     _Page(PlaylistPage()),
-    _Page(const _ChannelTabPlaceholder()),
+    _Page(_ChannelTabPlaceholder()),
   ];
 
   static const List<GlassTab> _tabs = [
