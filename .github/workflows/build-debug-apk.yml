@@ -51,6 +51,20 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
+      # Fork PRs cannot read secrets; they build with AGP's generated keystore.
+      - name: Restore debug keystore
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          DEBUG_KEYSTORE_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
+          DEBUG_KEYSTORE_ALIAS: ${{ secrets.DEBUG_KEYSTORE_ALIAS }}
+        run: |
+          mkdir -p "$HOME/.android"
+          printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" \
+            -storepass "$DEBUG_KEYSTORE_PASSWORD" -alias "$DEBUG_KEYSTORE_ALIAS" > /dev/null
+
       - name: Build debug APK
         run: flutter build apk --debug
 
