@@ -9,6 +9,9 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../data/daos/watch_history_dao.dart';
+import '../data/database.dart';
+import '../data/video_id.dart';
 import '../features/player/bloc/player_bloc.dart';
 import '../features/player/bloc/player_event.dart';
 import '../features/player/bloc/player_state.dart';
@@ -72,21 +75,39 @@ class _PlayerView extends StatefulWidget {
 }
 
 class _PlayerViewState extends State<_PlayerView> {
+  static const int _resumeGraceMs = 10000;
+
   late final Player _player = Player();
   late final VideoController _controller = VideoController(_player);
+  late final WatchHistoryDao _history =
+      context.read<AppDatabase>().watchHistoryDao;
   StreamSubscription<bool>? _playingSubscription;
   StreamSubscription<bool>? _completedSubscription;
+  Timer? _progressTimer;
   String? _openedUrl;
+  String _currentVideoId = '';
+  int _resumePositionMs = 0;
+  int _durationSeconds = -1;
+  bool _savingEnabled = false;
+  Future<void>? _resumeFuture;
 
   @override
   void initState() {
     super.initState();
     _playingSubscription = _player.stream.playing.listen((playing) {
       WakelockPlus.toggle(enable: playing);
+      if (!playing) unawaited(_saveCurrentProgress());
     });
     _completedSubscription = _player.stream.completed.listen((completed) {
       if (completed) _player.pause();
     });
+    _progressTimer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) {
+        if (_player.state.playing) unawaited(_saveCurrentProgress());
+      },
+    );
+    _begin(widget.video);
     context.read<PlayerBloc>().add(PlayerStarted(widget.video.url));
   }
 
@@ -94,13 +115,24 @@ class _PlayerViewState extends State<_PlayerView> {
   void didUpdateWidget(covariant _PlayerView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.video.url != widget.video.url) {
+      final previous = oldWidget.video;
+      final position = _player.state.position.inMilliseconds;
+      unawaited(_saveVideo(
+        previous,
+        positionMs: position,
+        durationSeconds: _durationSeconds,
+      ));
+      _savingEnabled = false;
       _player.pause();
+      _begin(widget.video);
       context.read<PlayerBloc>().add(PlayerStarted(widget.video.url));
     }
   }
 
   @override
   void dispose() {
+    _progressTimer?.cancel();
+    unawaited(_saveCurrentProgress());
     _playingSubscription?.cancel();
     _completedSubscription?.cancel();
     WakelockPlus.disable();
@@ -108,13 +140,76 @@ class _PlayerViewState extends State<_PlayerView> {
     super.dispose();
   }
 
+  void _begin(SearchVideo video) {
+    _currentVideoId = videoIdFromUrl(video.url);
+    _resumePositionMs = 0;
+    _durationSeconds = video.duration;
+    _resumeFuture = _loadResume(video);
+  }
+
+  Future<void> _loadResume(SearchVideo video) async {
+    final id = videoIdFromUrl(video.url);
+    var position = 0;
+    var duration = video.duration;
+
+    try {
+      final row = await _history.findByVideoId(id);
+      if (row != null) {
+        if (row.duration > 0) duration = row.duration;
+        final nearEnd = row.duration > 0 &&
+            row.positionMs >= row.duration * 1000 - _resumeGraceMs;
+        position = nearEnd ? 0 : row.positionMs;
+      }
+    } catch (_) {
+      // History failures must not block playback.
+    }
+
+    if (!mounted || id != _currentVideoId) return;
+    _resumePositionMs = position;
+    _durationSeconds = duration;
+    await _saveVideo(video, positionMs: position, durationSeconds: duration);
+  }
+
+  Future<void> _saveCurrentProgress() async {
+    if (!_savingEnabled) return;
+    final video = widget.video;
+    if (videoIdFromUrl(video.url) != _currentVideoId) return;
+    await _saveVideo(
+      video,
+      positionMs: _player.state.position.inMilliseconds,
+      durationSeconds: _durationSeconds,
+    );
+  }
+
+  Future<void> _saveVideo(
+    SearchVideo video, {
+    required int positionMs,
+    required int durationSeconds,
+  }) async {
+    try {
+      await _history.saveProgress(
+        videoId: videoIdFromUrl(video.url),
+        url: video.url,
+        title: video.title,
+        uploaderName: video.uploader,
+        uploaderUrl: video.uploaderUrl,
+        thumbnail: video.thumbnail,
+        duration: durationSeconds,
+        positionMs: positionMs,
+      );
+    } catch (_) {
+      // Ignore local persistence errors.
+    }
+  }
+
   Future<void> _open(PlayerReady ready) async {
-    if (_openedUrl == ready.choice.video.url) return;
-    _openedUrl = ready.choice.video.url;
+    final url = ready.choice.video.url;
+    if (_openedUrl == url) return;
+    _openedUrl = url;
 
     try {
       await _player.setPlaylistMode(PlaylistMode.none);
-      await _player.open(Media(ready.choice.video.url));
+      await _player.open(Media(url));
       final audio = ready.choice.audio;
       if (audio != null) {
         await _player.setAudioTrack(
@@ -132,6 +227,24 @@ class _PlayerViewState extends State<_PlayerView> {
         await _player.open(Media(progressive.video.url));
       }
     }
+
+    final openedUrl = _openedUrl;
+
+    await _resumeFuture;
+    if (!mounted || _openedUrl != openedUrl) return;
+
+    if (ready.info.meta.duration > 0) {
+      _durationSeconds = ready.info.meta.duration;
+    }
+
+    if (_resumePositionMs > 0) {
+      try {
+        await _player.seek(Duration(milliseconds: _resumePositionMs));
+      } catch (_) {
+        // Resuming is best effort.
+      }
+    }
+    _savingEnabled = true;
   }
 
   @override

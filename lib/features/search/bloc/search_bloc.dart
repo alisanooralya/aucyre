@@ -1,24 +1,52 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../data/daos/search_history_dao.dart';
+import '../../../data/database.dart';
 import '../repository/search_repository.dart';
 import 'search_event.dart';
 import 'search_state.dart';
 
 class SearchBloc extends Bloc<SearchEvent, SearchState> {
-  SearchBloc(this._repository) : super(const SearchInitial()) {
+  SearchBloc(this._repository, this._history) : super(const SearchInitial()) {
     on<SearchQueryChanged>(_onQueryChanged);
+    on<SearchSubmitted>(_onSubmitted);
     on<SearchLoadMore>(_onLoadMore);
+    on<SearchHistoryDeleted>(_onHistoryDeleted);
+    on<SearchHistoryCleared>(_onHistoryCleared);
   }
 
   final SearchRepository _repository;
+  final SearchHistoryDao _history;
+
   String _query = '';
+
+  Stream<List<SearchHistoryData>> get history => _history.watchRecent();
 
   Future<void> _onQueryChanged(
     SearchQueryChanged event,
     Emitter<SearchState> emit,
+  ) {
+    return _search(event.query, emit);
+  }
+
+  Future<void> _onSubmitted(
+    SearchSubmitted event,
+    Emitter<SearchState> emit,
   ) async {
     final query = event.query.trim();
+    if (query.isEmpty) return;
+
+    try {
+      await _history.record(query);
+    } catch (_) {
+      // A history write must never block the search itself.
+    }
+    await _search(query, emit);
+  }
+
+  Future<void> _search(String rawQuery, Emitter<SearchState> emit) async {
+    final query = rawQuery.trim();
     if (query.isEmpty) {
       _query = '';
       emit(const SearchInitial());
@@ -62,6 +90,20 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         nextPage: current.nextPage,
       ));
     }
+  }
+
+  Future<void> _onHistoryDeleted(
+    SearchHistoryDeleted event,
+    Emitter<SearchState> emit,
+  ) async {
+    await _history.deleteOne(event.keyword);
+  }
+
+  Future<void> _onHistoryCleared(
+    SearchHistoryCleared event,
+    Emitter<SearchState> emit,
+  ) async {
+    await _history.deleteAll();
   }
 
   String _message(Object error) {

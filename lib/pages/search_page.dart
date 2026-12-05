@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/database.dart';
 import '../features/search/bloc/search_bloc.dart';
 import '../features/search/bloc/search_event.dart';
 import '../features/search/bloc/search_state.dart';
@@ -19,8 +20,10 @@ class SearchPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final history = context.read<AppDatabase>().searchHistoryDao;
+
     return BlocProvider(
-      create: (_) => SearchBloc(const SearchRepository()),
+      create: (_) => SearchBloc(const SearchRepository(), history),
       child: const _SearchView(),
     );
   }
@@ -61,6 +64,20 @@ class _SearchViewState extends State<_SearchView> {
     });
   }
 
+  void _onSubmitted(String value) {
+    _debounce?.cancel();
+    context.read<SearchBloc>().add(SearchSubmitted(value));
+  }
+
+  void _applyHistory(String keyword) {
+    _debounce?.cancel();
+    _controller.value = TextEditingValue(
+      text: keyword,
+      selection: TextSelection.collapsed(offset: keyword.length),
+    );
+    context.read<SearchBloc>().add(SearchSubmitted(keyword));
+  }
+
   void _onScroll() {
     if (!_scrollController.hasClients) return;
     final position = _scrollController.position;
@@ -84,6 +101,8 @@ class _SearchViewState extends State<_SearchView> {
             child: TextField(
               controller: _controller,
               onChanged: _onQueryChanged,
+              onSubmitted: _onSubmitted,
+              textInputAction: TextInputAction.search,
               decoration: const InputDecoration(
                 hintText: 'Search videos, channels, playlists',
                 prefixIcon: Icon(Icons.search),
@@ -96,7 +115,7 @@ class _SearchViewState extends State<_SearchView> {
           child: BlocBuilder<SearchBloc, SearchState>(
             builder: (context, state) {
               if (state is SearchInitial) {
-                return const Center(child: Text('Type to search'));
+                return _HistoryList(onSelected: _applyHistory);
               }
               if (state is SearchLoading && state.items.isEmpty) {
                 return const Center(child: CircularProgressIndicator());
@@ -114,6 +133,65 @@ class _SearchViewState extends State<_SearchView> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _HistoryList extends StatelessWidget {
+  const _HistoryList({required this.onSelected});
+
+  final void Function(String keyword) onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = context.read<SearchBloc>();
+
+    return StreamBuilder(
+      stream: bloc.history,
+      builder: (context, snapshot) {
+        final entries = snapshot.data ?? const [];
+        if (entries.isEmpty) {
+          return const Center(child: Text('Type to search'));
+        }
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 112),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Recent searches',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () =>
+                      bloc.add(const SearchHistoryCleared()),
+                  child: const Text('Clear all'),
+                ),
+              ],
+            ),
+            for (final entry in entries)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                leading: const Icon(Icons.history),
+                title: Text(
+                  entry.keyword,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () => onSelected(entry.keyword),
+                trailing: IconButton(
+                  icon: const Icon(Icons.close, size: 18),
+                  tooltip: 'Remove',
+                  onPressed: () =>
+                      bloc.add(SearchHistoryDeleted(entry.keyword)),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

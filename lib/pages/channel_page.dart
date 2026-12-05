@@ -9,6 +9,7 @@ import '../features/channel/models/channel_info.dart';
 import '../features/channel/repository/channel_repository.dart';
 import '../widgets/expandable_description.dart';
 import '../widgets/search_result_tile.dart';
+import '../widgets/subscribe_button.dart';
 import 'player_page.dart';
 
 class ChannelPage extends StatelessWidget {
@@ -186,6 +187,12 @@ class _ChannelHeader extends StatelessWidget {
             info.subscribers == null
                 ? 'Channel'
                 : '${_formatCount(info.subscribers)} subscribers',
+          ),
+          const SizedBox(height: 12),
+          SubscribeButton(
+            channelUrl: info.url,
+            name: info.name,
+            avatar: info.avatar,
           ),
           if (info.description != null && info.description!.isNotEmpty) ...[
             const SizedBox(height: 8),

@@ -10,6 +10,7 @@ class SearchResultTile extends StatelessWidget {
     this.onTap,
     this.uploader,
     this.onUploaderTap,
+    this.trailing,
     super.key,
   });
 
@@ -18,6 +19,7 @@ class SearchResultTile extends StatelessWidget {
   final VoidCallback? onTap;
   final String? uploader;
   final VoidCallback? onUploaderTap;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +61,7 @@ class SearchResultTile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
         isThreeLine: hasUploader,
+        trailing: trailing,
         onTap: onTap,
       ),
     );

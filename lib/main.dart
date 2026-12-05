@@ -1,10 +1,14 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'data/database.dart';
 import 'pages/home_page.dart';
-import 'pages/playlist_page.dart';
+import 'pages/library_page.dart';
 import 'pages/search_page.dart';
+import 'pages/subscriptions_page.dart';
+import 'pages/you_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,7 +17,10 @@ Future<void> main() async {
 
   runApp(
     LiquidGlassWidgets.wrap(
-      child: const MainApp(),
+      child: RepositoryProvider<AppDatabase>(
+        create: (_) => AppDatabase(),
+        child: const MainApp(),
+      ),
       brightnessResolver: Theme.maybeBrightnessOf,
       adaptiveQuality: true,
     ),
@@ -45,23 +52,26 @@ class _MainShellState extends State<MainShell> {
 
   static const List<String> _titles = [
     'Home',
+    'Subscriptions',
     'Search',
-    'Playlist',
-    'Channel',
+    'Library',
+    'You',
   ];
 
   static const List<Widget> _pages = [
     _Page(HomePage()),
+    _Page(SubscriptionsPage()),
     _Page(SearchPage()),
-    _Page(PlaylistPage()),
-    _Page(_ChannelTabPlaceholder()),
+    _Page(LibraryPage()),
+    _Page(YouPage()),
   ];
 
   static const List<GlassTab> _tabs = [
     GlassTab(icon: Icon(Icons.home), label: 'Home'),
+    GlassTab(icon: Icon(Icons.subscriptions), label: 'Subscriptions'),
     GlassTab(icon: Icon(Icons.search), label: 'Search'),
-    GlassTab(icon: Icon(Icons.list), label: 'Playlist'),
-    GlassTab(icon: Icon(Icons.live_tv), label: 'Channel'),
+    GlassTab(icon: Icon(Icons.video_library), label: 'Library'),
+    GlassTab(icon: Icon(Icons.person), label: 'You'),
   ];
 
   @override
@@ -81,17 +91,6 @@ class _MainShellState extends State<MainShell> {
         verticalPadding: 12,
       ),
       body: IndexedStack(index: _selectedIndex, children: _pages),
-    );
-  }
-}
-
-class _ChannelTabPlaceholder extends StatelessWidget {
-  const _ChannelTabPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: Text('Buka channel dari hasil pencarian atau detail video.'),
     );
   }
 }
