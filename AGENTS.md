@@ -12,7 +12,7 @@
 ## Perintah & verifikasi
 - Flutter tidak terpasang di Termux: jalankan analyzer dan build **hanya lewat workflow GitHub**, bukan di lokal. Urutan di CI: `flutter pub get` → `flutter analyze` → `flutter build apk --debug` (belum ada tes).
 - `analysis_options.yaml` memakai `flutter_lints` dan mengecualikan `build/**` serta `android/**` dari analyzer.
-- Build butuh platform SDK **android-37** dan **android-36**. Workflow CI memasang keduanya via `sdkmanager`.
+- Build butuh platform SDK **android-37.0** dan build-tools **37.0.0**. SDK Manager memasang folder `platforms/android-37.0`, sedangkan AGP mencari hash `android-37`; workflow membuat symlink `android-37 → android-37.0` setelah instalasi.
 - `android/gradlew`, `gradlew.bat`, `gradle-wrapper.jar` sengaja di-gitignore; Flutter mengembalikannya saat `flutter build`. Jangan di-commit ulang.
 - `android/local.properties` juga di-gitignore dan di workspace ini berisi path usang (`/root/development/flutter`); `flutter` tidak ada di PATH dan Android SDK tidak terpasang. Verifikasi lewat CI.
 - CI: `.github/workflows/build-debug-apk.yml` berjalan pada push/PR ke `main` dan `workflow_dispatch`; menjalankan `flutter pub get`, `flutter analyze`, lalu `flutter build apk --debug`, dan menghasilkan artifact `app-debug-apk` dari `build/app/outputs/flutter-apk/app-debug.apk`. Versi Flutter belum di-pin (memakai stable terbaru).
