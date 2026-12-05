@@ -14,6 +14,14 @@ val stableDebugKeystore = file(
 // Injected by the CI workflow when building the release variant.
 val releaseKeystorePath = System.getenv("RELEASE_KEYSTORE_PATH")
 
+// Mirrors the workflow's `ABI` input so native plugin libs (e.g. libmpv)
+// are packaged only for the selected ABI, not for every ABI in the AAR.
+val abiFilter = when (System.getenv("ABI")) {
+    "arm64" -> "arm64-v8a"
+    "arm32" -> "armeabi-v7a"
+    else -> null // universal / local builds keep all ABIs
+}
+
 android {
     namespace = "com.alisanooralya.aucyre"
     compileSdk = 37
@@ -32,6 +40,12 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 31
         targetSdk = 36
+
+        if (abiFilter != null) {
+            ndk {
+                abiFilters += abiFilter
+            }
+        }
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
