@@ -121,7 +121,7 @@ packages:
     source: hosted
     version: "6.1.0"
   liquid_glass_widgets:
-    dependency: "direct dev"
+    dependency: "direct main"
     description:
       name: liquid_glass_widgets
       sha256: d344fe1a71b405a31efd121ed42853e78fbc2d84f7dfc203c1f28034a47c9ba0
