@@ -4,6 +4,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// CI restores the stable debug keystore to this exact path. AGP's implicit
+// debug signing can ignore it and generate an ephemeral key instead.
+val stableDebugKeystore = file(
+    System.getenv("DEBUG_KEYSTORE_PATH")
+        ?: (System.getProperty("user.home") + "/.android/debug.keystore"),
+)
+
 android {
     namespace = "com.alisanooralya.aucyre"
     compileSdk = 37
@@ -28,6 +35,19 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            // Local PKCS12 debug keystore restored by the workflow.
+            if (stableDebugKeystore.exists()) {
+                storeFile = stableDebugKeystore
+                storeType = "PKCS12"
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
     }
 
     buildTypes {
