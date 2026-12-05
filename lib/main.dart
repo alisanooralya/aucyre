@@ -49,11 +49,12 @@ class _MainShellState extends State<MainShell> {
     'Channel',
   ];
 
+  // GlassScaffold is not a Material ancestor; TextField/ListTile need one.
   static const List<Widget> _pages = [
-    HomePage(),
-    SearchPage(),
-    PlaylistPage(),
-    ChannelPage(),
+    Material(type: MaterialType.transparency, child: HomePage()),
+    Material(type: MaterialType.transparency, child: SearchPage()),
+    Material(type: MaterialType.transparency, child: PlaylistPage()),
+    Material(type: MaterialType.transparency, child: ChannelPage()),
   ];
 
   static const List<GlassTab> _tabs = [
