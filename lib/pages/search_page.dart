@@ -216,7 +216,7 @@ class _Thumbnail extends StatelessWidget {
           : Image.network(
               url,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported),
+              errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported),
             ),
     );
   }

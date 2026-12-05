@@ -17,7 +17,7 @@ class SearchRepository {
       'search',
       <String, dynamic>{
         'query': query,
-        if (nextPage != null) 'nextPage': nextPage,
+        'nextPage': ?nextPage,
       },
     );
 
