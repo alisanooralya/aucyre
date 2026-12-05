@@ -11,6 +11,9 @@ val stableDebugKeystore = file(
         ?: (System.getProperty("user.home") + "/.android/debug.keystore"),
 )
 
+// Injected by the CI workflow when building the release variant.
+val releaseKeystorePath = System.getenv("RELEASE_KEYSTORE_PATH")
+
 android {
     namespace = "com.alisanooralya.aucyre"
     compileSdk = 37
@@ -48,13 +51,25 @@ android {
                 keyPassword = "android"
             }
         }
+
+        create("release") {
+            if (releaseKeystorePath != null) {
+                storeFile = file(releaseKeystorePath)
+                storeType = "PKCS12"
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = "aucyre"
+                keyPassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Fall back to debug signing when no release keystore is provided
+            // (local builds and fork PRs that cannot read repo secrets).
+            signingConfig = signingConfigs.getByName(
+                if (releaseKeystorePath != null) "release" else "debug",
+            )
         }
     }
 }
