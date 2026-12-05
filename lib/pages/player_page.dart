@@ -40,6 +40,7 @@ class _PlayerViewState extends State<_PlayerView> {
   late final Player _player = Player();
   late final VideoController _controller = VideoController(_player);
   StreamSubscription<bool>? _playingSubscription;
+  StreamSubscription<bool>? _completedSubscription;
   String? _openedUrl;
 
   @override
@@ -48,12 +49,18 @@ class _PlayerViewState extends State<_PlayerView> {
     _playingSubscription = _player.stream.playing.listen((playing) {
       WakelockPlus.toggle(enable: playing);
     });
+    // A video-only source can restart without reloading its external audio
+    // track. Stop on completion instead of looping silently.
+    _completedSubscription = _player.stream.completed.listen((completed) {
+      if (completed) _player.pause();
+    });
     context.read<PlayerBloc>().add(PlayerStarted(widget.video.url));
   }
 
   @override
   void dispose() {
     _playingSubscription?.cancel();
+    _completedSubscription?.cancel();
     WakelockPlus.disable();
     _player.dispose();
     super.dispose();
@@ -64,6 +71,7 @@ class _PlayerViewState extends State<_PlayerView> {
     _openedUrl = ready.choice.video.url;
 
     try {
+      await _player.setPlaylistMode(PlaylistMode.none);
       await _player.open(Media(ready.choice.video.url));
       final audio = ready.choice.audio;
       if (audio != null) {
