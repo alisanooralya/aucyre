@@ -2,7 +2,7 @@
 
 ## Sekilas
 - Aplikasi Flutter **Android-only**. Entrypoint: `lib/main.dart` (shell + navbar); halaman tab di `lib/pages/`, widget reusable di `lib/widgets/`; belum ada folder `test/`.
-- Navbar memakai `GlassScaffold` + `GlassTabBar.bottom` dari `liquid_glass_widgets`; `main()` wajib memanggil `LiquidGlassWidgets.initialize()` lalu `LiquidGlassWidgets.wrap(child: ...)`.
+- Navbar memakai `GlassScaffold` + `GlassTabBar.bottom` dari `liquid_glass_widgets`; `main()` wajib memanggil `LiquidGlassWidgets.initialize()` lalu `LiquidGlassWidgets.wrap(child: ...)`. `GlassTabBar.bottom` memakai `quality: GlassQuality.standard`, `magnification: 1.0`, dan `verticalPadding: 16`: kualitas premium menghasilkan garis ganda kekuningan di bawah label di Android, padding 16 menurunkan bar.
 - `GlassScaffold` **bukan** ancestor `Material`, dan body-nya `Positioned.fill` (mulai y=0) sementara app bar dilukis di atasnya. Setiap halaman dibungkus `_Page` di `main.dart`: `Material(type: MaterialType.transparency)` + `SafeArea(bottom: false)` + `Padding(top: 44)`. Tanpa itu `TextField`/`ListTile` error "No Material widget found" dan kolom search tertutup app bar (tidak bisa ditekan).
 - `pubspec.yaml`: Dart SDK `^3.14.2`, dependencies `material_ui` (**1.12.0**), `liquid_glass_widgets` (**1.25.2**, wajib di `dependencies` karena diimpor dari `lib/`), `flutter_bloc` (**9.1.2**), dev `flutter_lints`.
 - File UI mengimpor `package:material_ui/material_ui.dart`, **bukan** `package:flutter/material.dart`. Ikuti pola ini untuk file UI baru.

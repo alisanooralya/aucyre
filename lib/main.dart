@@ -72,6 +72,11 @@ class _MainShellState extends State<MainShell> {
         tabs: _tabs,
         selectedIndex: _selectedIndex,
         onTabSelected: (index) => setState(() => _selectedIndex = index),
+        // Premium lens leaves a yellowish double-underline under labels on
+        // Android; standard quality plus 1.0 magnification removes it.
+        quality: GlassQuality.standard,
+        magnification: 1.0,
+        verticalPadding: 16,
       ),
       body: IndexedStack(index: _selectedIndex, children: _pages),
     );
