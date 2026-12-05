@@ -43,7 +43,10 @@ android {
 
         if (abiFilter != null) {
             ndk {
-                abiFilters += abiFilter
+                // Flutter 3.35+ pre-fills abiFilters with armeabi-v7a,
+                // arm64-v8a and x86_64 before this file is evaluated.
+                abiFilters.clear()
+                abiFilters.add(abiFilter)
             }
         }
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
