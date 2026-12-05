@@ -1,4 +1,4 @@
-package com.alisanooralya.aucyre.aucyre
+package com.alisanooralya.aucyre
 
 import io.flutter.embedding.android.FlutterActivity
 

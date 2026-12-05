@@ -1,0 +1,32 @@
+# Aucyre — instruksi repo
+
+## Sekilas
+- Aplikasi Flutter **Android-only**. Satu entrypoint UI: `lib/main.dart`; belum ada folder `test/`.
+- `pubspec.yaml`: Dart SDK `^3.14.2`, dependency `material_ui` (terkunci **1.12.0** di `pubspec.lock`), dev `flutter_lints`.
+- File UI mengimpor `package:material_ui/material_ui.dart`, **bukan** `package:flutter/material.dart`. Ikuti pola ini untuk file UI baru.
+- Android: namespace/applicationId `com.alisanooralya.aucyre`, Java 17, AGP 9.3.1, Kotlin 2.4.20, Gradle 9.5.0.
+- `compileSdk = 37`, `targetSdk = 36`, `minSdk = 31` ditulis eksplisit di `android/app/build.gradle.kts` — jangan mengira mengikuti default Flutter.
+- Launcher icon berupa PNG di `android/app/src/main/res/mipmap-*/ic_launcher.png` (legacy mipmap saja, belum ada adaptive icon).
+
+## Perintah & verifikasi
+- Flutter tidak terpasang di Termux: jalankan analyzer dan build **hanya lewat workflow GitHub**, bukan di lokal. Urutan di CI: `flutter pub get` → `flutter analyze` → `flutter build apk --debug` (belum ada tes).
+- `analysis_options.yaml` memakai `flutter_lints` dan mengecualikan `build/**` serta `android/**` dari analyzer.
+- Build butuh platform SDK **android-37** dan **android-36**. Workflow CI memasang keduanya via `sdkmanager`.
+- `android/gradlew`, `gradlew.bat`, `gradle-wrapper.jar` sengaja di-gitignore; Flutter mengembalikannya saat `flutter build`. Jangan di-commit ulang.
+- `android/local.properties` juga di-gitignore dan di workspace ini berisi path usang (`/root/development/flutter`); `flutter` tidak ada di PATH dan Android SDK tidak terpasang. Verifikasi lewat CI.
+- CI: `.github/workflows/build-debug-apk.yml` berjalan pada push/PR ke `main` dan `workflow_dispatch`; menjalankan `flutter pub get`, `flutter analyze`, lalu `flutter build apk --debug`, dan menghasilkan artifact `app-debug-apk` dari `build/app/outputs/flutter-apk/app-debug.apk`. Versi Flutter belum di-pin (memakai stable terbaru).
+
+## Ukuran & struktur widget
+- **Soft limit 300 baris:** file UI idealnya 250–350 baris, maksimal 400. Jangan memecah file hanya karena *prop drilling*.
+- **Method `build()`:** maksimal 80–100 baris; jika lebih, pecah menjadi class `StatelessWidget`/`StatefulWidget` baru.
+- **Pengecualian batas 300 baris:** file generated (`*.g.dart`, `*.freezed.dart`), konfigurasi tema (`ThemeData`), routing terpusat, lokalisasi, dan data model.
+- **Gunakan widget class, bukan helper method:** `class _NamaWidget extends StatelessWidget` dengan constructor `const` jika memungkinkan, bukan `Widget _buildNamaWidget()`.
+- **Co-location:** widget privat (`_Prefix`) yang hanya dipakai di satu halaman tetap di file yang sama selama total < 400 baris.
+- **Pindah ke `widgets/` hanya jika** dipakai ulang di halaman lain, punya state/animasi kompleks, atau file utama > 400 baris.
+
+## Pemisahan UI & logic
+- File widget hanya untuk tampilan dan meneruskan event. API call, validasi kompleks, dan manipulasi state pindah ke layer state management (Bloc/Riverpod/Provider/Controller).
+- Pasang state listener/consumer sedekat mungkin dengan widget yang membutuhkan data.
+
+## Commit
+- Riwayat memakai Conventional Commits; body commit berisi action line `intent`, `decision`, `rejected`, `constraint`, atau `learned` untuk konteks yang tidak terlihat dari diff.
