@@ -49,12 +49,11 @@ class _MainShellState extends State<MainShell> {
     'Channel',
   ];
 
-  // GlassScaffold is not a Material ancestor; TextField/ListTile need one.
   static const List<Widget> _pages = [
-    Material(type: MaterialType.transparency, child: HomePage()),
-    Material(type: MaterialType.transparency, child: SearchPage()),
-    Material(type: MaterialType.transparency, child: PlaylistPage()),
-    Material(type: MaterialType.transparency, child: ChannelPage()),
+    _Page(const HomePage()),
+    _Page(const SearchPage()),
+    _Page(const PlaylistPage()),
+    _Page(const ChannelPage()),
   ];
 
   static const List<GlassTab> _tabs = [
@@ -75,6 +74,28 @@ class _MainShellState extends State<MainShell> {
         onTabSelected: (index) => setState(() => _selectedIndex = index),
       ),
       body: IndexedStack(index: _selectedIndex, children: _pages),
+    );
+  }
+}
+
+// GlassScaffold paints its body with Positioned.fill and draws the app bar
+// above it, so every page needs a Material ancestor plus a top spacer.
+class _Page extends StatelessWidget {
+  const _Page(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      type: MaterialType.transparency,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 44),
+          child: child,
+        ),
+      ),
     );
   }
 }
