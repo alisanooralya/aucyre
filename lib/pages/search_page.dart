@@ -149,13 +149,13 @@ class _ResultsList extends StatelessWidget {
         }
         return Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: _tile(items[index]),
+          child: _tile(context, items[index]),
         );
       },
     );
   }
 
-  Widget _tile(SearchResult result) {
+  Widget _tile(BuildContext context, SearchResult result) {
     switch (result) {
       case final SearchVideo video:
         return _ResultTile(
