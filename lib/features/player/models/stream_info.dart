@@ -7,8 +7,7 @@ int? _asNullableInt(dynamic value) =>
 
 String _asString(dynamic value) => value?.toString() ?? '';
 
-String? _asNullableString(dynamic value) =>
-    value == null ? null : value.toString();
+String? _asNullableString(dynamic value) => value?.toString();
 
 bool _asBool(dynamic value) => value == true || value?.toString() == 'true';
 
