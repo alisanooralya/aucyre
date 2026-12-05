@@ -2,7 +2,6 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'pages/channel_page.dart';
 import 'pages/home_page.dart';
 import 'pages/playlist_page.dart';
 import 'pages/search_page.dart';
@@ -55,7 +54,7 @@ class _MainShellState extends State<MainShell> {
     _Page(HomePage()),
     _Page(SearchPage()),
     _Page(PlaylistPage()),
-    _Page(ChannelPage()),
+    _Page(const _ChannelTabPlaceholder()),
   ];
 
   static const List<GlassTab> _tabs = [
@@ -82,6 +81,17 @@ class _MainShellState extends State<MainShell> {
         verticalPadding: 12,
       ),
       body: IndexedStack(index: _selectedIndex, children: _pages),
+    );
+  }
+}
+
+class _ChannelTabPlaceholder extends StatelessWidget {
+  const _ChannelTabPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Text('Buka channel dari hasil pencarian atau detail video.'),
     );
   }
 }

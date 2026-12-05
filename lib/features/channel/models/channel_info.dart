@@ -1,7 +1,5 @@
 import '../../search/models/search_result.dart';
 
-int _asInt(dynamic value) => int.tryParse(value?.toString() ?? '') ?? -1;
-
 String _asString(dynamic value) => value?.toString() ?? '';
 
 String? _asNullableString(dynamic value) => value?.toString();
