@@ -9,6 +9,7 @@ import '../features/search/bloc/search_event.dart';
 import '../features/search/bloc/search_state.dart';
 import '../features/search/models/search_result.dart';
 import '../features/search/repository/search_repository.dart';
+import 'player_page.dart';
 
 class SearchPage extends StatelessWidget {
   const SearchPage({super.key});
@@ -155,25 +156,30 @@ class _ResultsList extends StatelessWidget {
   }
 
   Widget _tile(SearchResult result) {
-    return switch (result) {
-      SearchVideo(:final title, :final uploader, :final duration, :final views) =>
-        _ResultTile(
-          thumbnail: result.thumbnail,
-          title: title,
-          subtitle: '$uploader · ${_duration(duration)} · ${_views(views)} views',
-        ),
-      SearchChannel(:final title, :final subscribers) => _ResultTile(
+    switch (result) {
+      case final SearchVideo video:
+        return _ResultTile(
+          thumbnail: video.thumbnail,
+          title: video.title,
+          subtitle: '${video.uploader} · ${_duration(video.duration)} · '
+              '${_views(video.views)} views',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => PlayerPage(video: video)),
+          ),
+        );
+      case SearchChannel(:final title, :final subscribers):
+        return _ResultTile(
           thumbnail: result.thumbnail,
           title: title,
           subtitle: '${_views(subscribers)} subscribers',
-        ),
-      SearchPlaylist(:final title, :final uploader, :final videoCount) =>
-        _ResultTile(
+        );
+      case SearchPlaylist(:final title, :final uploader, :final videoCount):
+        return _ResultTile(
           thumbnail: result.thumbnail,
           title: title,
           subtitle: '$uploader · $videoCount videos',
-        ),
-    };
+        );
+    }
   }
 }
 
@@ -182,11 +188,13 @@ class _ResultTile extends StatelessWidget {
     required this.thumbnail,
     required this.title,
     required this.subtitle,
+    this.onTap,
   });
 
   final String thumbnail;
   final String title;
   final String subtitle;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -196,6 +204,7 @@ class _ResultTile extends StatelessWidget {
         leading: _Thumbnail(url: thumbnail),
         title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
         subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+        onTap: onTap,
       ),
     );
   }
