@@ -74,11 +74,12 @@ class _MainShellState extends State<MainShell> {
         tabs: _tabs,
         selectedIndex: _selectedIndex,
         onTabSelected: (index) => setState(() => _selectedIndex = index),
-        // Premium lens leaves a yellowish double-underline under labels on
-        // Android; standard quality plus 1.0 magnification removes it.
-        quality: GlassQuality.standard,
-        magnification: 1.0,
-        verticalPadding: 16,
+        // GlassTabBar sits outside any Material ancestor, so MaterialApp's
+        // fallback _errorTextStyle (yellow double underline) merges into the
+        // label Text. Disable the decoration explicitly.
+        selectedLabelStyle: const TextStyle(decoration: TextDecoration.none),
+        unselectedLabelStyle: const TextStyle(decoration: TextDecoration.none),
+        verticalPadding: 12,
       ),
       body: IndexedStack(index: _selectedIndex, children: _pages),
     );
