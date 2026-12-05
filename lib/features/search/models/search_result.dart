@@ -20,6 +20,7 @@ sealed class SearchResult {
           title: _asString(map['title']),
           thumbnail: _asString(map['thumbnail']),
           uploader: _asString(map['uploader']),
+          uploaderUrl: _asString(map['uploaderUrl']),
           duration: _asInt(map['duration']),
           views: _asInt(map['views']),
           uploaded: _asString(map['uploaded']),
@@ -49,12 +50,14 @@ final class SearchVideo extends SearchResult {
     required super.title,
     required super.thumbnail,
     required this.uploader,
+    required this.uploaderUrl,
     required this.duration,
     required this.views,
     required this.uploaded,
   });
 
   final String uploader;
+  final String uploaderUrl;
   final int duration;
   final int views;
   final String uploaded;

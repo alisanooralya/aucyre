@@ -8,15 +8,22 @@ class SearchResultTile extends StatelessWidget {
     required this.item,
     required this.subtitle,
     this.onTap,
+    this.uploader,
+    this.onUploaderTap,
     super.key,
   });
 
   final SearchResult item;
   final String subtitle;
   final VoidCallback? onTap;
+  final String? uploader;
+  final VoidCallback? onUploaderTap;
 
   @override
   Widget build(BuildContext context) {
+    final uploader = this.uploader;
+    final hasUploader = uploader != null && uploader.isNotEmpty;
+
     return GlassContainer.card(
       padding: const EdgeInsets.all(8),
       child: ListTile(
@@ -26,11 +33,32 @@ class SearchResultTile extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
-        subtitle: Text(
-          subtitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        subtitle: hasUploader
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    onTap: onUploaderTap,
+                    child: Text(
+                      uploader,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              )
+            : Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+        isThreeLine: hasUploader,
         onTap: onTap,
       ),
     );

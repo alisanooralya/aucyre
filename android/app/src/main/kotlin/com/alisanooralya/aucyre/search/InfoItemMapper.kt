@@ -15,6 +15,7 @@ object InfoItemMapper {
                 "url" to item.url,
                 "title" to item.name,
                 "uploader" to item.uploaderName.orEmpty(),
+                "uploaderUrl" to item.uploaderUrl.orEmpty(),
                 "thumbnail" to thumbnail,
                 "duration" to item.duration,
                 "views" to item.viewCount,
