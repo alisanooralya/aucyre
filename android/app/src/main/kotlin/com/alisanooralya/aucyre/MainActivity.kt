@@ -1,18 +1,32 @@
 package com.alisanooralya.aucyre
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
 import com.alisanooralya.aucyre.search.ChannelHandler
 import com.alisanooralya.aucyre.search.PlaylistHandler
 import com.alisanooralya.aucyre.search.SearchHandler
 import com.alisanooralya.aucyre.search.StreamInfoHandler
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
-    private var searchHandler: SearchHandler? = null
-    private var streamHandler: StreamInfoHandler? = null
-    private var channelHandler: ChannelHandler? = null
-    private var playlistHandler: PlaylistHandler? = null
+// AudioServiceActivity membagikan FlutterEngine yang sama ke foreground
+// service, sehingga kontrol notifikasi memakai state pemutar yang sama.
+// Handler MethodChannel sengaja tidak di-dispose di onDestroy: engine tetap
+// hidup saat Activity ditutup selama audio diputar di background.
+class MainActivity : AudioServiceActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+        ) {
+            // Tanpa izin ini notifikasi media disembunyikan di Android 13+.
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -34,21 +48,5 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
-        searchHandler = search
-        streamHandler = stream
-        channelHandler = channelInfo
-        playlistHandler = playlist
-    }
-
-    override fun onDestroy() {
-        searchHandler?.dispose()
-        streamHandler?.dispose()
-        channelHandler?.dispose()
-        playlistHandler?.dispose()
-        searchHandler = null
-        streamHandler = null
-        channelHandler = null
-        playlistHandler = null
-        super.onDestroy()
     }
 }

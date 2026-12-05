@@ -1,9 +1,12 @@
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'data/database.dart';
+import 'features/player/audio_handler.dart';
+import 'features/player/playback_service.dart';
 import 'pages/home_page.dart';
 import 'pages/library_page.dart';
 import 'pages/search_page.dart';
@@ -14,6 +17,22 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
   await LiquidGlassWidgets.initialize();
+  await AudioService.init(
+    builder: () {
+      final handler = AucyreAudioHandler(PlaybackService.instance);
+      PlaybackService.instance.attachHandler(handler);
+      return handler;
+    },
+    config: const AudioServiceConfig(
+      androidNotificationChannelId: 'com.alisanooralya.aucyre.audio',
+      androidNotificationChannelName: 'Aucyre playback',
+      androidNotificationIcon: 'drawable/ic_stat_play',
+      androidNotificationOngoing: true,
+      // Android 12+ tidak boleh restart foreground service dari background.
+      androidStopForegroundOnPause: false,
+      notificationColor: Color(0xFF123B5A),
+    ),
+  );
 
   runApp(
     LiquidGlassWidgets.wrap(
