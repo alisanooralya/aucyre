@@ -8,15 +8,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
-import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.search.SearchExtractor
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import java.io.IOException
 
 object ExtractorBridge {
@@ -91,46 +87,9 @@ class SearchHandler(private val channel: MethodChannel) {
         }
 
         return mapOf(
-            "items" to page.items.mapNotNull { it.toPayload() },
+            "items" to page.items.mapNotNull { InfoItemMapper.toPayload(it) },
             "nextPage" to page.nextPage?.toToken(),
         )
-    }
-
-    private fun InfoItem.toPayload(): Map<String, Any?>? {
-        val thumbnail = thumbnails.firstOrNull()?.url.orEmpty()
-
-        return when (this) {
-            is StreamInfoItem -> mapOf(
-                "type" to "video",
-                "url" to url,
-                "title" to name,
-                "uploader" to uploaderName.orEmpty(),
-                "thumbnail" to thumbnail,
-                "duration" to duration,
-                "views" to viewCount,
-                "uploaded" to textualUploadDate.orEmpty(),
-            )
-
-            is ChannelInfoItem -> mapOf(
-                "type" to "channel",
-                "url" to url,
-                "name" to name,
-                "thumbnail" to thumbnail,
-                "subscribers" to subscriberCount,
-                "description" to description.orEmpty(),
-            )
-
-            is PlaylistInfoItem -> mapOf(
-                "type" to "playlist",
-                "url" to url,
-                "title" to name,
-                "uploader" to uploaderName.orEmpty(),
-                "thumbnail" to thumbnail,
-                "videoCount" to streamCount,
-            )
-
-            else -> null
-        }
     }
 
     private fun Page.toToken(): Map<String, Any?> = mapOf(

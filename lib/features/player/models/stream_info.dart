@@ -1,6 +1,21 @@
+import '../../search/models/search_result.dart';
+
 int _asInt(dynamic value) => int.tryParse(value?.toString() ?? '') ?? -1;
 
+int? _asNullableInt(dynamic value) =>
+    value == null ? null : int.tryParse(value.toString());
+
 String _asString(dynamic value) => value?.toString() ?? '';
+
+String? _asNullableString(dynamic value) =>
+    value == null ? null : value.toString();
+
+bool _asBool(dynamic value) => value == true || value?.toString() == 'true';
+
+List<String> _asStringList(dynamic value) =>
+    (value as List<dynamic>? ?? const [])
+        .map((item) => item.toString())
+        .toList(growable: false);
 
 class StreamMeta {
   const StreamMeta({
@@ -11,6 +26,13 @@ class StreamMeta {
     required this.views,
     required this.thumbnail,
     required this.description,
+    this.uploadDate,
+    this.likeCount,
+    this.category,
+    this.tags = const [],
+    this.uploaderAvatar,
+    this.uploaderSubscribers,
+    this.uploaderVerified = false,
   });
 
   final String title;
@@ -20,6 +42,13 @@ class StreamMeta {
   final int views;
   final String thumbnail;
   final String description;
+  final String? uploadDate;
+  final int? likeCount;
+  final String? category;
+  final List<String> tags;
+  final String? uploaderAvatar;
+  final int? uploaderSubscribers;
+  final bool uploaderVerified;
 
   factory StreamMeta.fromMap(Map<String, dynamic> map) => StreamMeta(
         title: _asString(map['title']),
@@ -29,6 +58,13 @@ class StreamMeta {
         views: _asInt(map['views']),
         thumbnail: _asString(map['thumbnail']),
         description: _asString(map['description']),
+        uploadDate: _asNullableString(map['uploadDate']),
+        likeCount: _asNullableInt(map['likeCount']),
+        category: _asNullableString(map['category']),
+        tags: _asStringList(map['tags']),
+        uploaderAvatar: _asNullableString(map['uploaderAvatar']),
+        uploaderSubscribers: _asNullableInt(map['uploaderSubscribers']),
+        uploaderVerified: _asBool(map['uploaderVerified']),
       );
 }
 
@@ -93,12 +129,14 @@ class StreamInfoData {
     required this.videoStreams,
     required this.videoOnlyStreams,
     required this.audioStreams,
+    required this.relatedItems,
   });
 
   final StreamMeta meta;
   final List<VideoSource> videoStreams;
   final List<VideoSource> videoOnlyStreams;
   final List<AudioSource> audioStreams;
+  final List<SearchResult> relatedItems;
 
   factory StreamInfoData.fromMap(Map<String, dynamic> map) {
     final rawMeta = map['metadata'];
@@ -118,6 +156,9 @@ class StreamInfoData {
       videoOnlyStreams: _videos(map['videoOnlyStreams']),
       audioStreams: (map['audioStreams'] as List<dynamic>? ?? const [])
           .map((item) => AudioSource.fromMap(Map<String, dynamic>.from(item as Map)))
+          .toList(growable: false),
+      relatedItems: (map['relatedItems'] as List<dynamic>? ?? const [])
+          .map((item) => SearchResult.fromMap(Map<String, dynamic>.from(item as Map)))
           .toList(growable: false),
     );
   }

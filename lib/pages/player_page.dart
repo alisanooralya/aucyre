@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart' hide PlayerState;
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../features/player/bloc/player_bloc.dart';
@@ -12,25 +14,56 @@ import '../features/player/bloc/player_state.dart';
 import '../features/player/repository/stream_repository.dart';
 import '../features/player/stream_selector.dart';
 import '../features/search/models/search_result.dart';
+import 'channel_placeholder_page.dart';
 
-class PlayerPage extends StatelessWidget {
+class PlayerPage extends StatefulWidget {
   const PlayerPage({required this.video, super.key});
 
   final SearchVideo video;
 
   @override
+  State<PlayerPage> createState() => _PlayerPageState();
+}
+
+class _PlayerPageState extends State<PlayerPage> {
+  late SearchVideo _currentVideo = widget.video;
+
+  void _playVideo(SearchVideo video) {
+    setState(() => _currentVideo = video);
+  }
+
+  void _openChannel(String url) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => ChannelPlaceholderPage(url: url)),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => PlayerBloc(const StreamRepository()),
-      child: _PlayerView(video: video),
+    return Scaffold(
+      appBar: AppBar(title: Text(_currentVideo.title)),
+      body: BlocProvider(
+        create: (_) => PlayerBloc(const StreamRepository()),
+        child: _PlayerView(
+          video: _currentVideo,
+          onPlay: _playVideo,
+          onChannelTap: _openChannel,
+        ),
+      ),
     );
   }
 }
 
 class _PlayerView extends StatefulWidget {
-  const _PlayerView({required this.video});
+  const _PlayerView({
+    required this.video,
+    required this.onPlay,
+    required this.onChannelTap,
+  });
 
   final SearchVideo video;
+  final void Function(SearchVideo) onPlay;
+  final void Function(String) onChannelTap;
 
   @override
   State<_PlayerView> createState() => _PlayerViewState();
@@ -49,12 +82,19 @@ class _PlayerViewState extends State<_PlayerView> {
     _playingSubscription = _player.stream.playing.listen((playing) {
       WakelockPlus.toggle(enable: playing);
     });
-    // A video-only source can restart without reloading its external audio
-    // track. Stop on completion instead of looping silently.
     _completedSubscription = _player.stream.completed.listen((completed) {
       if (completed) _player.pause();
     });
     context.read<PlayerBloc>().add(PlayerStarted(widget.video.url));
+  }
+
+  @override
+  void didUpdateWidget(covariant _PlayerView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.video.url != widget.video.url) {
+      _player.pause();
+      context.read<PlayerBloc>().add(PlayerStarted(widget.video.url));
+    }
   }
 
   @override
@@ -94,49 +134,295 @@ class _PlayerViewState extends State<_PlayerView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.video.title)),
-      body: BlocListener<PlayerBloc, PlayerState>(
-        listenWhen: (previous, current) => current is PlayerReady,
-        listener: (context, state) => _open(state as PlayerReady),
-        child: BlocBuilder<PlayerBloc, PlayerState>(
-          builder: (context, state) {
-            if (state is PlayerInitial || state is PlayerLoading) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (state is PlayerError) {
-              return Center(child: Text(state.message));
-            }
+    return BlocListener<PlayerBloc, PlayerState>(
+      listenWhen: (previous, current) => current is PlayerReady,
+      listener: (context, state) => _open(state as PlayerReady),
+      child: BlocBuilder<PlayerBloc, PlayerState>(
+        builder: (context, state) {
+          if (state is PlayerInitial || state is PlayerLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (state is PlayerError) {
+            return Center(child: Text(state.message));
+          }
 
-            final ready = state as PlayerReady;
-            return ListView(
-              padding: const EdgeInsets.all(12),
-              children: [
-                AspectRatio(
-                  aspectRatio: 16 / 9,
-                  child: Video(controller: _controller),
-                ),
-                const SizedBox(height: 12),
+          final ready = state as PlayerReady;
+          final meta = ready.info.meta;
+
+          return ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Video(controller: _controller),
+              ),
+              const SizedBox(height: 12),
+              _ExpandableText(
+                text: meta.title.isEmpty ? widget.video.title : meta.title,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              _InfoRow(meta: meta),
+              const SizedBox(height: 8),
+              _UploaderRow(
+                meta: meta,
+                fallbackName: widget.video.uploader,
+                onTap: meta.uploaderUrl.isEmpty
+                    ? null
+                    : () => widget.onChannelTap(meta.uploaderUrl),
+              ),
+              const SizedBox(height: 12),
+              _Controls(player: _player),
+              const SizedBox(height: 12),
+              _Description(text: meta.description),
+              if (ready.info.relatedItems.isNotEmpty) ...[
+                const SizedBox(height: 16),
                 Text(
-                  ready.info.meta.title.isEmpty
-                      ? widget.video.title
-                      : ready.info.meta.title,
+                  'Related',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  ready.info.meta.uploader.isEmpty
-                      ? widget.video.uploader
-                      : ready.info.meta.uploader,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 12),
-                _Controls(player: _player),
+                const SizedBox(height: 8),
+                for (final item in ready.info.relatedItems)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _RelatedTile(
+                      item: item,
+                      onPlay: widget.onPlay,
+                      onChannelTap: widget.onChannelTap,
+                    ),
+                  ),
               ],
-            );
-          },
-        ),
+            ],
+          );
+        },
       ),
+    );
+  }
+}
+
+class _ExpandableText extends StatefulWidget {
+  const _ExpandableText({required this.text, this.style});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  State<_ExpandableText> createState() => _ExpandableTextState();
+}
+
+class _ExpandableTextState extends State<_ExpandableText> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.text,
+          style: widget.style,
+          maxLines: _expanded ? null : 2,
+          overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+        ),
+        TextButton(
+          onPressed: () => setState(() => _expanded = !_expanded),
+          child: Text(_expanded ? 'Less' : 'More'),
+        ),
+      ],
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.meta});
+
+  final StreamMeta meta;
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = <String>[
+      '${_formatCount(meta.views)} views',
+      if (meta.uploadDate != null && meta.uploadDate!.isNotEmpty)
+        meta.uploadDate!,
+      if (meta.likeCount != null) '${_formatCount(meta.likeCount)} likes',
+      if (meta.duration >= 0) _format(Duration(seconds: meta.duration)),
+    ];
+
+    return Wrap(
+      spacing: 12,
+      children: parts.map((part) => Text(part)).toList(growable: false),
+    );
+  }
+}
+
+class _UploaderRow extends StatelessWidget {
+  const _UploaderRow({
+    required this.meta,
+    required this.fallbackName,
+    required this.onTap,
+  });
+
+  final StreamMeta meta;
+  final String fallbackName;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final avatar = meta.uploaderAvatar;
+    final name = meta.uploader.isEmpty ? fallbackName : meta.uploader;
+
+    return GlassContainer.card(
+      padding: const EdgeInsets.all(8),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundImage:
+              avatar == null || avatar.isEmpty ? null : NetworkImage(avatar),
+          child: avatar == null || avatar.isEmpty
+              ? const Icon(Icons.person)
+              : null,
+        ),
+        title: Text(name),
+        subtitle: Text(
+          meta.uploaderSubscribers == null
+              ? 'Channel'
+              : '${_formatCount(meta.uploaderSubscribers)} subscribers',
+        ),
+        trailing: meta.uploaderVerified
+            ? const Icon(Icons.verified, size: 18)
+            : null,
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+class _Description extends StatefulWidget {
+  const _Description({required this.text});
+
+  final String text;
+
+  @override
+  State<_Description> createState() => _DescriptionState();
+}
+
+class _DescriptionState extends State<_Description> {
+  bool _expanded = false;
+
+  static final RegExp _urlPattern = RegExp(r'https?://[^\s<>"\)\]]+');
+
+  @override
+  Widget build(BuildContext context) {
+    final text = widget.text.trim();
+    if (text.isEmpty) return const SizedBox.shrink();
+
+    final spans = <InlineSpan>[];
+    var cursor = 0;
+    for (final match in _urlPattern.allMatches(text)) {
+      if (match.start > cursor) {
+        spans.add(TextSpan(text: text.substring(cursor, match.start)));
+      }
+      final url = match.group(0)!;
+      spans.add(
+        TextSpan(
+          text: url,
+          style: const TextStyle(
+            color: Colors.blue,
+            decoration: TextDecoration.underline,
+          ),
+          recognizer: TapGestureRecognizer()
+            ..onTap = () => unawaited(
+                  launchUrl(
+                    Uri.parse(url),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                ),
+        ),
+      );
+      cursor = match.end;
+    }
+    if (cursor < text.length) {
+      spans.add(TextSpan(text: text.substring(cursor)));
+    }
+
+    return GlassContainer.card(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          RichText(
+            maxLines: _expanded ? null : 3,
+            overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+            text: TextSpan(
+              style: Theme.of(context).textTheme.bodyMedium,
+              children: spans,
+            ),
+          ),
+          TextButton(
+            onPressed: () => setState(() => _expanded = !_expanded),
+            child: Text(_expanded ? 'Less' : 'More'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RelatedTile extends StatelessWidget {
+  const _RelatedTile({
+    required this.item,
+    required this.onPlay,
+    required this.onChannelTap,
+  });
+
+  final SearchResult item;
+  final void Function(SearchVideo) onPlay;
+  final void Function(String) onChannelTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final subtitle = switch (item) {
+      SearchVideo(:final uploader, :final duration) =>
+        '$uploader · ${_format(Duration(seconds: duration))}',
+      SearchChannel(:final subscribers) => '$subscribers subscribers',
+      SearchPlaylist(:final uploader, :final videoCount) =>
+        '$uploader · $videoCount videos',
+    };
+
+    return GlassContainer.card(
+      padding: const EdgeInsets.all(8),
+      child: ListTile(
+        leading: _Thumbnail(url: item.thumbnail),
+        title: Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+        subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+        onTap: () {
+          if (item case final SearchVideo video) {
+            onPlay(video);
+          } else if (item.url.isNotEmpty) {
+            onChannelTap(item.url);
+          }
+        },
+      ),
+    );
+  }
+}
+
+class _Thumbnail extends StatelessWidget {
+  const _Thumbnail({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 96,
+      height: 56,
+      child: url.isEmpty
+          ? const Icon(Icons.image_not_supported)
+          : Image.network(
+              url,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported),
+            ),
     );
   }
 }
@@ -196,6 +482,13 @@ class _Controls extends StatelessWidget {
       },
     );
   }
+}
+
+String _formatCount(int? count) {
+  if (count == null || count < 0) return '—';
+  if (count >= 1000000) return '${(count / 1000000).toStringAsFixed(1)}M';
+  if (count >= 1000) return '${(count / 1000).toStringAsFixed(1)}K';
+  return '$count';
 }
 
 String _format(Duration duration) {

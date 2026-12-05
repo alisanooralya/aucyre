@@ -73,7 +73,15 @@ class StreamInfoHandler(private val channel: MethodChannel) {
                 "views" to info.viewCount,
                 "thumbnail" to info.thumbnails.firstOrNull()?.url.orEmpty(),
                 "description" to info.description.content,
+                "uploadDate" to info.textualUploadDate,
+                "likeCount" to info.likeCount.takeIf { it >= 0 },
+                "category" to info.category.takeIf { it.isNotEmpty() },
+                "tags" to info.tags,
+                "uploaderAvatar" to info.uploaderAvatars.firstOrNull()?.url,
+                "uploaderSubscribers" to info.uploaderSubscriberCount.takeIf { it >= 0 },
+                "uploaderVerified" to info.isUploaderVerified,
             ),
+            "relatedItems" to info.relatedItems.mapNotNull { InfoItemMapper.toPayload(it) },
             "videoStreams" to info.videoStreams.filter { it.isDirectUrl() }.map { it.toPayload() },
             "videoOnlyStreams" to info.videoOnlyStreams
                 .filter { it.isDirectUrl() }
