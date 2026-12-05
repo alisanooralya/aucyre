@@ -50,10 +50,10 @@ class _MainShellState extends State<MainShell> {
   ];
 
   static const List<Widget> _pages = [
-    _Page(const HomePage()),
-    _Page(const SearchPage()),
-    _Page(const PlaylistPage()),
-    _Page(const ChannelPage()),
+    _Page(HomePage()),
+    _Page(SearchPage()),
+    _Page(PlaylistPage()),
+    _Page(ChannelPage()),
   ];
 
   static const List<GlassTab> _tabs = [
