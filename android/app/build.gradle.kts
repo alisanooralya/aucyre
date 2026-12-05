@@ -70,6 +70,11 @@ android {
             signingConfig = signingConfigs.getByName(
                 if (releaseKeystorePath != null) "release" else "debug",
             )
+            isMinifyEnabled = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }
