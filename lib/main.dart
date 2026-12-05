@@ -97,7 +97,12 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     return GlassScaffold(
       background: const _AppBackground(),
-      appBar: GlassAppBar(title: Text(_titles[_selectedIndex])),
+      appBar: GlassAppBar(
+        title: Text(_titles[_selectedIndex]),
+        // Keep the bar transparent (iOS 26 style): no scroll-under backdrop
+        // blur or hairline border; glass stays only on the bar's buttons.
+        surfaceStyle: GlassAppBarSurfaceStyle.transparent,
+      ),
       bottomBar: GlassTabBar.bottom(
         tabs: _tabs,
         selectedIndex: _selectedIndex,
