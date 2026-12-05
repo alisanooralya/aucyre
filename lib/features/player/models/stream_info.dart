@@ -3,7 +3,7 @@ import '../../search/models/search_result.dart';
 int _asInt(dynamic value) => int.tryParse(value?.toString() ?? '') ?? -1;
 
 int? _asNullableInt(dynamic value) =>
-    value == null ? null : int.tryParse(value.toString());
+    int.tryParse(value?.toString() ?? '');
 
 String _asString(dynamic value) => value?.toString() ?? '';
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +12,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../features/player/bloc/player_bloc.dart';
 import '../features/player/bloc/player_event.dart';
 import '../features/player/bloc/player_state.dart';
+import '../features/player/models/stream_info.dart';
 import '../features/player/repository/stream_repository.dart';
 import '../features/player/stream_selector.dart';
 import '../features/search/models/search_result.dart';
