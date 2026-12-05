@@ -20,7 +20,8 @@ class WatchHistoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return SearchResultTile(
       item: videoFromHistory(entry),
-      subtitle: '${entry.uploaderName} · ${_watchedLabel(entry.watchedAt)}',
+      uploader: entry.uploaderName.isEmpty ? null : entry.uploaderName,
+      subtitle: _watchedLabel(entry.watchedAt),
       onTap: onTap,
       trailing: onDelete == null
           ? null

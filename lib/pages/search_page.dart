@@ -241,8 +241,16 @@ class _ResultsList extends StatelessWidget {
       case final SearchVideo video:
         return SearchResultTile(
           item: video,
-          subtitle: '${video.uploader} · ${_duration(video.duration)} · '
-              '${_views(video.views)} views',
+          uploader: video.uploader.isEmpty ? null : video.uploader,
+          onUploaderTap: video.uploaderUrl.isEmpty
+              ? null
+              : () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ChannelPage(url: video.uploaderUrl),
+                    ),
+                  ),
+          subtitle: '${_views(video.views)} views'
+              '${video.uploaded.isEmpty ? '' : ' · ${video.uploaded}'}',
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => PlayerPage(video: video)),
           ),
@@ -269,14 +277,6 @@ class _ResultsList extends StatelessWidget {
         );
     }
   }
-}
-
-String _duration(int seconds) {
-  if (seconds < 0) return '--:--';
-  final duration = Duration(seconds: seconds);
-  final minute = duration.inMinutes.toString();
-  final second = (duration.inSeconds % 60).toString().padLeft(2, '0');
-  return '$minute:$second';
 }
 
 String _views(int count) {

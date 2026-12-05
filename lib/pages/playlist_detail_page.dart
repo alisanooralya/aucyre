@@ -223,8 +223,9 @@ class _NumberedVideo extends StatelessWidget {
           Expanded(
             child: SearchResultTile(
               item: video,
-              subtitle: '${_formatCount(video.views)} views · '
-                  '${_duration(video.duration)}',
+              uploader: video.uploader.isEmpty ? null : video.uploader,
+              subtitle: '${_formatCount(video.views)} views'
+                  '${video.uploaded.isEmpty ? '' : ' · ${video.uploaded}'}',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => PlayerPage(video: video)),
               ),
@@ -239,13 +240,6 @@ class _NumberedVideo extends StatelessWidget {
 String _videoCount(int count) {
   if (count < 0) return 'Playlist';
   return '${_formatCount(count)} videos';
-}
-
-String _duration(int seconds) {
-  if (seconds < 0) return '--:--';
-  final duration = Duration(seconds: seconds);
-  return '${duration.inMinutes}:'
-      '${(duration.inSeconds % 60).toString().padLeft(2, '0')}';
 }
 
 String _formatCount(int? count) {

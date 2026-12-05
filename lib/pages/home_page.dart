@@ -137,20 +137,13 @@ class _HomeViewState extends State<_HomeView> {
                   builder: (_) => ChannelPage(url: video.uploaderUrl),
                 ),
               ),
-      subtitle: '${_formatCount(video.views)} views · '
-          '${_duration(video.duration)}',
+      subtitle: '${_formatCount(video.views)} views'
+          '${video.uploaded.isEmpty ? '' : ' · ${video.uploaded}'}',
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => PlayerPage(video: video)),
       ),
     );
   }
-}
-
-String _duration(int seconds) {
-  if (seconds < 0) return '--:--';
-  final duration = Duration(seconds: seconds);
-  return '${duration.inMinutes}:'
-      '${(duration.inSeconds % 60).toString().padLeft(2, '0')}';
 }
 
 String _formatCount(int? count) {

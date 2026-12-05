@@ -2,7 +2,11 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/search/models/search_result.dart';
+import 'remote_image.dart';
+import 'video_result_tile.dart';
 
+/// Entry point untuk semua hasil pencarian/daftar: video memakai kartu
+/// bergaya YouTube, kanal dan playlist tetap memakai baris ringkas.
 class SearchResultTile extends StatelessWidget {
   const SearchResultTile({
     required this.item,
@@ -23,9 +27,47 @@ class SearchResultTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final uploader = this.uploader;
-    final hasUploader = uploader != null && uploader.isNotEmpty;
+    if (item case final SearchVideo video) {
+      return VideoResultTile(
+        video: video,
+        subtitle: subtitle,
+        uploader: uploader,
+        onUploaderTap: onUploaderTap,
+        trailing: trailing,
+        onTap: onTap,
+      );
+    }
+    return _CompactCard(
+      item: item,
+      subtitle: subtitle,
+      uploader: uploader,
+      onUploaderTap: onUploaderTap,
+      trailing: trailing,
+      onTap: onTap,
+    );
+  }
+}
 
+class _CompactCard extends StatelessWidget {
+  const _CompactCard({
+    required this.item,
+    required this.subtitle,
+    required this.uploader,
+    required this.onUploaderTap,
+    required this.trailing,
+    required this.onTap,
+  });
+
+  final SearchResult item;
+  final String subtitle;
+  final String? uploader;
+  final VoidCallback? onUploaderTap;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasUploader = uploader != null && uploader!.isNotEmpty;
     return GlassContainer.card(
       padding: const EdgeInsets.all(8),
       child: ListTile(
@@ -43,7 +85,7 @@ class SearchResultTile extends StatelessWidget {
                   InkWell(
                     onTap: onUploaderTap,
                     child: Text(
-                      uploader,
+                      uploader!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -81,40 +123,13 @@ class _Thumbnail extends StatelessWidget {
           url: playlist.thumbnail,
           videoCount: playlist.videoCount,
         ),
-      final SearchVideo video => _VideoThumbnail(url: video.thumbnail),
+      // Video tidak melewati jalur ini, tetapi tetap aman jika dipakai.
+      final SearchVideo video => SizedBox(
+          width: 96,
+          height: 56,
+          child: RemoteImage(url: video.thumbnail),
+        ),
     };
-  }
-}
-
-class _RemoteImage extends StatelessWidget {
-  const _RemoteImage({required this.url});
-
-  final String url;
-
-  @override
-  Widget build(BuildContext context) {
-    if (url.isEmpty) return const Icon(Icons.image_not_supported);
-
-    return Image.network(
-      url,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported),
-    );
-  }
-}
-
-class _VideoThumbnail extends StatelessWidget {
-  const _VideoThumbnail({required this.url});
-
-  final String url;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 96,
-      height: 56,
-      child: _RemoteImage(url: url),
-    );
   }
 }
 
@@ -128,7 +143,7 @@ class _ChannelThumbnail extends StatelessWidget {
     return SizedBox(
       width: 56,
       height: 56,
-      child: ClipOval(child: _RemoteImage(url: url)),
+      child: ClipOval(child: RemoteImage(url: url)),
     );
   }
 }
@@ -152,7 +167,7 @@ class _PlaylistThumbnail extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            _RemoteImage(url: url),
+            RemoteImage(url: url),
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(

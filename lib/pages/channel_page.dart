@@ -106,8 +106,9 @@ class _ChannelViewState extends State<_ChannelView> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: SearchResultTile(
                   item: video,
-                  subtitle: '${_formatCount(video.views)} views · '
-                      '${_duration(video.duration)}',
+                  uploader: video.uploader.isEmpty ? null : video.uploader,
+                  subtitle: '${_formatCount(video.views)} views'
+                      '${video.uploaded.isEmpty ? '' : ' · ${video.uploaded}'}',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => PlayerPage(video: video),
@@ -203,13 +204,6 @@ class _ChannelHeader extends StatelessWidget {
       ),
     );
   }
-}
-
-String _duration(int seconds) {
-  if (seconds < 0) return '--:--';
-  final duration = Duration(seconds: seconds);
-  return '${duration.inMinutes}:'
-      '${(duration.inSeconds % 60).toString().padLeft(2, '0')}';
 }
 
 String _formatCount(int? count) {
