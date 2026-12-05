@@ -12,6 +12,7 @@ import '../features/search/repository/search_repository.dart';
 import '../widgets/search_result_tile.dart';
 import 'channel_page.dart';
 import 'player_page.dart';
+import 'playlist_detail_page.dart';
 
 class SearchPage extends StatelessWidget {
   const SearchPage({super.key});
@@ -182,6 +183,11 @@ class _ResultsList extends StatelessWidget {
         return SearchResultTile(
           item: result,
           subtitle: '$uploader · $videoCount videos',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => PlaylistDetailPage(url: result.url),
+            ),
+          ),
         );
     }
   }

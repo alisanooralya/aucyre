@@ -7,6 +7,7 @@ import '../features/channel/bloc/channel_event.dart';
 import '../features/channel/bloc/channel_state.dart';
 import '../features/channel/models/channel_info.dart';
 import '../features/channel/repository/channel_repository.dart';
+import '../widgets/expandable_description.dart';
 import '../widgets/search_result_tile.dart';
 import 'player_page.dart';
 
@@ -188,42 +189,11 @@ class _ChannelHeader extends StatelessWidget {
           ),
           if (info.description != null && info.description!.isNotEmpty) ...[
             const SizedBox(height: 8),
-            _ExpandableDescription(text: info.description!),
+            ExpandableDescription(text: info.description!),
           ],
           const SizedBox(height: 12),
         ],
       ),
-    );
-  }
-}
-
-class _ExpandableDescription extends StatefulWidget {
-  const _ExpandableDescription({required this.text});
-
-  final String text;
-
-  @override
-  State<_ExpandableDescription> createState() => _ExpandableDescriptionState();
-}
-
-class _ExpandableDescriptionState extends State<_ExpandableDescription> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          widget.text,
-          maxLines: _expanded ? null : 3,
-          overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
-        ),
-        TextButton(
-          onPressed: () => setState(() => _expanded = !_expanded),
-          child: Text(_expanded ? 'Less' : 'More'),
-        ),
-      ],
     );
   }
 }
