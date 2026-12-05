@@ -15,8 +15,8 @@
 - Build butuh platform SDK **android-37.0** dan build-tools **37.0.0**. SDK Manager memasang folder `platforms/android-37.0`, sedangkan AGP mencari hash `android-37`; workflow membuat symlink `android-37 → android-37.0` setelah instalasi.
 - `android/gradlew`, `gradlew.bat`, `gradle-wrapper.jar` sengaja di-gitignore; Flutter mengembalikannya saat `flutter build`. Jangan di-commit ulang.
 - `android/local.properties` juga di-gitignore dan di workspace ini berisi path usang (`/root/development/flutter`); `flutter` tidak ada di PATH dan Android SDK tidak terpasang. Verifikasi lewat CI.
-- CI: `.github/workflows/build-debug-apk.yml` berjalan pada push/PR ke `main` dan `workflow_dispatch`; menjalankan `flutter pub get`, `flutter analyze`, lalu `flutter build apk --debug`, dan menghasilkan artifact `app-debug-apk` dari `build/app/outputs/flutter-apk/app-debug.apk`. Versi Flutter belum di-pin (memakai stable terbaru).
-- Identitas tanda tangan debug dijaga tetap oleh secret repo `DEBUG_KEYSTORE_BASE64` (plus `DEBUG_KEYSTORE_PASSWORD` dan `DEBUG_KEYSTORE_ALIAS`), ditulis ke `~/.android/debug.keystore` sebelum build agar pengguna tidak perlu uninstall saat update. PR dari fork melewati langkah ini karena tidak bisa membaca secret.
+- CI: `.github/workflows/build-debug-apk.yml` berjalan pada push/PR ke `main` dan `workflow_dispatch`; menjalankan `flutter pub get`, `flutter analyze`, lalu `flutter build apk --debug --target-platform=android-arm64` (ARM64 saja), dan menghasilkan artifact `app-debug-apk` dari `build/app/outputs/flutter-apk/app-debug.apk`. Versi Flutter belum di-pin (memakai stable terbaru).
+- Identitas tanda tangan debug dijaga tetap oleh secret repo `DEBUG_KEYSTORE_BASE64` dan `DEBUG_KEYSTORE_ALIAS`, ditulis ke `~/.android/debug.keystore` sebelum build agar pengguna tidak perlu uninstall saat update. Password debug `android` ditulis literal di workflow (bukan secret, agar tidak menyensor log). PR dari fork melewati langkah ini karena tidak bisa membaca secret.
 
 ## Ukuran & struktur widget
 - **Soft limit 300 baris:** file UI idealnya 250–350 baris, maksimal 400. Jangan memecah file hanya karena *prop drilling*.
